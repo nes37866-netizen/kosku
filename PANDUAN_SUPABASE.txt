@@ -1,0 +1,46 @@
+PANDUAN MENGAKTIFKAN LOGIN DAN SINKRONISASI CLOUD KOSKU
+
+1. Buat project gratis di https://supabase.com/
+2. Buka Project Settings > API. Salin Project URL dan anon/public key.
+3. Buka index.html, cari:
+   window.KOSKU_SUPABASE_URL = "ISI_SUPABASE_PROJECT_URL";
+   window.KOSKU_SUPABASE_ANON_KEY = "ISI_SUPABASE_ANON_KEY";
+   Ganti nilai tersebut dengan URL dan anon key dari project Supabase.
+   Jangan pernah memasukkan service_role key ke website.
+4. Buka menu SQL Editor di Supabase, jalankan SQL berikut:
+
+create table if not exists public.kosku_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  entries jsonb not null default '[]'::jsonb,
+  budgets jsonb not null default '[]'::jsonb,
+  reminders jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.kosku_data enable row level security;
+
+create policy "Users can read own KosKu data"
+on public.kosku_data for select
+to authenticated
+using (auth.uid() = user_id);
+
+create policy "Users can insert own KosKu data"
+on public.kosku_data for insert
+to authenticated
+with check (auth.uid() = user_id);
+
+create policy "Users can update own KosKu data"
+on public.kosku_data for update
+to authenticated
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+5. Deploy ulang folder KosKu ke hosting HTTPS. Buka website, masuk menu Akun & sinkronisasi, lalu Daftar akun.
+6. Login dengan akun yang sama dari HP dan laptop. Data akan dimuat dan disimpan ke cloud.
+
+CATATAN FITUR
+- Anggaran disimpan per kategori dan menampilkan pemakaian berdasarkan bulan berjalan.
+- Pengingat browser tampil saat aplikasi dibuka pada tanggal pengingat. Pengingat saat aplikasi tertutup memerlukan push notification server tambahan.
+- Grafik menampilkan pemasukan, pengeluaran, dan tabungan pada bulan yang dipilih.
+- Data lokal tetap tersimpan di perangkat. Ekspor CSV tetap tersedia sebagai cadangan.
+- Aplikasi ini tidak mengirim email pengingat atau notifikasi server di latar belakang.
