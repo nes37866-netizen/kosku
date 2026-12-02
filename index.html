@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#173f35">
+<meta name="description" content="Aplikasi keuangan sederhana untuk anak kos.">
+<title>KosKu — Keuangan Anak Kos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--green:#173f35;--green2:#246b55;--mint:#eaf4ef;--bg:#f4f7f5;--ink:#17231e;--muted:#718078;--line:#e3ebe6;--red:#c64d4d;--gold:#b77b21}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:var(--green);color:white;padding:24px max(18px,calc((100% - 1100px)/2)) 28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:22px;font-weight:800;letter-spacing:.2px}.tag{font-size:12px;color:#c8ded4}
+.wrap{max-width:1100px;margin:auto;padding:20px 16px 50px}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-top:20px}
+.balance{background:#fff;color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 8px 24px #0b2c1d12}
+.balance small,.stat small{color:var(--muted)}.balance h1{font-size:clamp(28px,5vw,40px);margin:8px 0 3px}.balance p{margin:0;color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.stat{background:#fff;border-radius:16px;padding:16px;box-shadow:0 8px 24px #0b2c1d0b}.stat strong{display:block;margin-top:8px;font-size:18px;overflow-wrap:anywhere}.income{color:var(--green2)}.expense{color:var(--red)}.saving{color:var(--gold)}
+.tabs{display:flex;gap:8px;overflow:auto;margin:22px 0 16px}.tab{border:1px solid var(--line);background:white;border-radius:999px;padding:10px 15px;font-weight:650;color:var(--muted);white-space:nowrap;cursor:pointer}.tab.active{background:var(--green);border-color:var(--green);color:white}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 6px 18px #0b2c1d08}.panel h2{font-size:17px;margin:0 0 15px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:700;color:#526158}input,select,textarea{width:100%;border:1px solid #dce6df;border-radius:11px;padding:12px;background:#fbfdfb;font:inherit;color:var(--ink);outline:none}input:focus,select:focus{border-color:var(--green2);box-shadow:0 0 0 3px #246b5518}
+button{border:0;border-radius:11px;padding:12px 15px;font:inherit;font-weight:750;cursor:pointer}.primary{background:var(--green);color:white}.secondary{background:var(--mint);color:var(--green)}.danger{background:#fff0f0;color:var(--red)}.submit{width:100%;margin-top:14px}
+.history-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.history-list{display:flex;flex-direction:column;gap:9px}.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px}.item-title{font-weight:700;font-size:14px}.item-meta{font-size:11px;color:var(--muted);margin-top:4px}.amount{font-weight:800;white-space:nowrap}.amount.plus{color:var(--green2)}.amount.minus{color:var(--red)}.amount.save{color:var(--gold)}.empty{text-align:center;color:var(--muted);padding:25px 10px;font-size:13px}
+.notice{background:#f7f3e9;border:1px solid #eee2c8;color:#73551e;border-radius:12px;padding:12px;font-size:12px;line-height:1.5;margin-top:14px}
+.hidden{display:none!important}.toolbar{display:flex;gap:8px;align-items:center}.toolbar button{padding:9px 11px;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;margin:22px 0}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.layout{grid-template-columns:1fr}.wrap{padding:15px 12px 35px}.stats{gap:9px}.stat{padding:13px}.panel{padding:15px}.formgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:390px){.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">🌿 KosKu</div><div class="tag">Atur uang saku, hidup lebih tenang.</div></div><button class="secondary" id="installBtn" hidden>Pasang aplikasi</button></div></header>
+<main class="wrap">
+<section class="hero">
+ <div class="balance"><small>SALDO YANG BISA DIGUNAKAN</small><h1 id="balance">Rp0</h1><p id="balanceHint">Pemasukan dikurangi pengeluaran dan uang yang disisihkan.</p></div>
+ <div class="stats">
+  <div class="stat"><small>Total pemasukan</small><strong class="income" id="totalIncome">Rp0</strong></div>
+  <div class="stat"><small>Total pengeluaran</small><strong class="expense" id="totalExpense">Rp0</strong></div>
+  <div class="stat"><small>Uang tersisihkan</small><strong class="saving" id="totalSaving">Rp0</strong></div>
+  <div class="stat"><small>Jumlah transaksi</small><strong id="totalTransactions">0</strong></div>
+ </div>
+</section>
+<nav class="tabs">
+ <button class="tab active" data-tab="transaction">Tambah transaksi</button>
+ <button class="tab" data-tab="history">Riwayat</button>
+ <button class="tab" data-tab="summary">Ringkasan</button>
+</nav>
+<section id="transaction" class="layout">
+ <div class="panel">
+  <h2>＋ Catat uang masuk</h2>
+  <form id="incomeForm">
+   <div class="formgrid">
+    <div class="field full"><label>Jumlah uang masuk (Rp)</label><input id="incomeAmount" type="number" min="1" step="1" placeholder="Contoh: 1500000" required></div>
+    <div class="field"><label>Tanggal</label><input id="incomeDate" type="date" required></div>
+    <div class="field"><label>Sumber</label><select id="incomeSource"><option>Uang saku</option><option>Kiriman orang tua</option><option>Gaji / kerja</option><option>Bonus</option><option>Lainnya</option></select></div>
+    <div class="field full"><label>Catatan (opsional)</label><input id="incomeNote" placeholder="Contoh: uang saku bulan Desember"></div>
+   </div><button class="primary submit">Simpan pemasukan</button>
+  </form>
+ </div>
+ <div class="panel">
+  <h2>－ Catat pengeluaran</h2>
+  <form id="expenseForm">
+   <div class="formgrid">
+    <div class="field full"><label>Jumlah pengeluaran (Rp)</label><input id="expenseAmount" type="number" min="1" step="1" placeholder="Contoh: 250000" required></div>
+    <div class="field"><label>Kategori</label><select id="expenseCategory"><option>Belanja / makan</option><option>Bayar kos</option><option>Bensin / transportasi</option><option>Pulsa / internet</option><option>Kuliah</option><option>Hiburan</option><option>Kebutuhan pribadi</option><option>Lainnya</option></select></div>
+    <div class="field"><label>Tanggal</label><input id="expenseDate" type="date" required></div>
+    <div class="field full"><label>Catatan (opsional)</label><input id="expenseNote" placeholder="Contoh: belanja mingguan"></div>
+   </div><button class="primary submit">Simpan pengeluaran</button>
+  </form>
+ </div>
+ <div class="panel">
+  <h2>◎ Sisihkan uang / tabungan</h2>
+  <form id="savingForm">
+   <div class="formgrid">
+    <div class="field full"><label>Jumlah yang disisihkan (Rp)</label><input id="savingAmount" type="number" min="1" step="1" placeholder="Contoh: 100000" required></div>
+    <div class="field"><label>Tanggal</label><input id="savingDate" type="date" required></div>
+    <div class="field"><label>Tujuan</label><select id="savingGoal"><option>Tabungan</option><option>Dana darurat</option><option>Keperluan mendatang</option><option>Lainnya</option></select></div>
+    <div class="field full"><label>Catatan (opsional)</label><input id="savingNote" placeholder="Contoh: simpan untuk akhir bulan"></div>
+   </div><button class="primary submit">Sisihkan uang</button>
+  </form>
+  <div class="notice">Uang yang disisihkan akan langsung mengurangi saldo yang bisa digunakan dan tercatat terpisah sebagai tabungan.</div>
+ </div>
+ <div class="panel">
+  <h2>↩ Ambil kembali uang tabungan</h2>
+  <form id="withdrawForm">
+   <div class="formgrid">
+    <div class="field full"><label>Jumlah yang diambil (Rp)</label><input id="withdrawAmount" type="number" min="1" step="1" placeholder="Contoh: 50000" required></div>
+    <div class="field"><label>Tanggal</label><input id="withdrawDate" type="date" required></div>
+    <div class="field"><label>Catatan</label><input id="withdrawNote" placeholder="Alasan pengambilan"></div>
+   </div><button class="secondary submit">Ambil dari tabungan</button>
+  </form>
+ </div>
+</section>
+<section id="history" class="panel hidden">
+ <div class="history-head"><h2>Riwayat pemasukan & pengeluaran</h2><div class="toolbar"><button class="secondary" id="exportBtn">Unduh CSV</button><button class="danger" id="clearBtn">Hapus semua</button></div></div>
+ <div class="field" style="max-width:220px;margin:0 0 13px"><label>Filter jenis transaksi</label><select id="filter"><option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option><option value="saving">Uang disisihkan</option><option value="withdraw">Ambil tabungan</option></select></div>
+ <div id="historyList" class="history-list"></div>
+</section>
+<section id="summary" class="panel hidden">
+ <h2>Ringkasan keuangan</h2><div id="summaryContent"></div>
+</section>
+<footer>Data tersimpan di browser/perangkat ini. Buat cadangan CSV secara berkala.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString('en-CA');
+['incomeDate','expenseDate','savingDate','withdrawDate'].forEach(id=>$(id).value=today());
+let entries=JSON.parse(localStorage.getItem('kosku_entries')||'[]');
+const rupiah=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
+const save=()=>localStorage.setItem('kosku_entries',JSON.stringify(entries));
+const totals=()=>{
+ const income=entries.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0);
+ const expense=entries.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0);
+ const saving=entries.filter(x=>x.type==='saving').reduce((a,x)=>a+x.amount,0);
+ const withdraw=entries.filter(x=>x.type==='withdraw').reduce((a,x)=>a+x.amount,0);
+ return {income,expense,saving:saving-withdraw,balance:income-expense-saving+withdraw,withdraw};
+};
+function render(){
+ const t=totals();
+ $('balance').textContent=rupiah(t.balance);$('totalIncome').textContent=rupiah(t.income);
+ $('totalExpense').textContent=rupiah(t.expense);$('totalSaving').textContent=rupiah(t.saving);
+ $('totalTransactions').textContent=entries.length;
+ const list=[...entries].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
+ const f=$('filter').value;
+ const filtered=list.filter(x=>f==='all'||x.type===f);
+ $('historyList').innerHTML=filtered.length?filtered.map(x=>{
+  const cls=x.type==='income'?'plus':x.type==='saving'?'save':x.type==='withdraw'?'plus':'minus';
+  const sign=x.type==='income'||x.type==='withdraw'?'+':'−';
+  const label={income:'Pemasukan',expense:'Pengeluaran',saving:'Disisihkan',withdraw:'Ambil tabungan'}[x.type];
+  return `<div class="item"><div><div class="item-title">${escapeHtml(x.title)}</div><div class="item-meta">${label} · ${formatDate(x.date)}${x.note?' · '+escapeHtml(x.note):''}</div></div><div class="amount ${cls}">${sign}${rupiah(x.amount)}</div></div>`;
+ }).join(''):'<div class="empty">Belum ada transaksi untuk ditampilkan.</div>';
+ $('summaryContent').innerHTML=`<div class="stats"><div class="stat"><small>Total uang masuk</small><strong class="income">${rupiah(t.income)}</strong></div><div class="stat"><small>Total uang keluar</small><strong class="expense">${rupiah(t.expense)}</strong></div><div class="stat"><small>Saldo tabungan</small><strong class="saving">${rupiah(t.saving)}</strong></div><div class="stat"><small>Saldo tersedia</small><strong>${rupiah(t.balance)}</strong></div></div><p style="font-size:13px;color:var(--muted);line-height:1.6">Saldo tersedia dihitung dari seluruh pemasukan, dikurangi pengeluaran dan uang yang disisihkan, lalu ditambah uang tabungan yang diambil kembali.</p>`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function formatDate(s){return new Date(s+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});}
+function add(type,amount,date,title,note=''){
+ if(!Number.isFinite(amount)||amount<=0){alert('Masukkan jumlah uang yang benar.');return false;}
+ const t=totals();
+ if((type==='expense'||type==='saving')&&amount>t.balance){alert('Saldo yang bisa digunakan tidak mencukupi. Saldo saat ini: '+rupiah(t.balance));return false;}
+ if(type==='withdraw'&&amount>t.saving){alert('Saldo tabungan tidak mencukupi. Tabungan saat ini: '+rupiah(t.saving));return false;}
+ entries.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),type,amount,date,title,note,created:Date.now()});
+ save();render();return true;
+}
+$('incomeForm').addEventListener('submit',e=>{e.preventDefault();if(add('income',+$('incomeAmount').value,$('incomeDate').value,$('incomeSource').value,$('incomeNote').value))e.target.reset(),$('incomeDate').value=today();});
+$('expenseForm').addEventListener('submit',e=>{e.preventDefault();if(add('expense',+$('expenseAmount').value,$('expenseDate').value,$('expenseCategory').value,$('expenseNote').value))e.target.reset(),$('expenseDate').value=today();});
+$('savingForm').addEventListener('submit',e=>{e.preventDefault();if(add('saving',+$('savingAmount').value,$('savingDate').value,$('savingGoal').value,$('savingNote').value))e.target.reset(),$('savingDate').value=today();});
+$('withdrawForm').addEventListener('submit',e=>{e.preventDefault();if(add('withdraw',+$('withdrawAmount').value,$('withdrawDate').value,'Pengambilan tabungan',$('withdrawNote').value))e.target.reset(),$('withdrawDate').value=today();});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['transaction','history','summary'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='history')render();}));
+$('filter').addEventListener('change',render);
+$('clearBtn').addEventListener('click',()=>{if(confirm('Yakin ingin menghapus seluruh riwayat? Tindakan ini tidak bisa dibatalkan.')){entries=[];save();render();}});
+$('exportBtn').addEventListener('click',()=>{const rows=[['Tanggal','Jenis','Kategori/Sumber','Jumlah','Catatan'],...entries.map(x=>[x.date,x.type,x.title,x.amount,x.note])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='riwayat-keuangan-kosku.csv';a.click();URL.revokeObjectURL(a.href);});
+let installPrompt;$('installBtn').addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true;}});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false;});
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>
